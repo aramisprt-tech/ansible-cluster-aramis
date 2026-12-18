@@ -24,6 +24,21 @@
 - name: Reconfigurar slapd con el dominio si no lo tiene
   ansible.builtin.command: dpkg-reconfigure -f noninteractive slapd
   when: base_ldap.rc != 0
+- name: Contrasena cifrada del administrador
+  ansible.builtin.command: slappasswd -s "{{ ldap_admin_password }}"
+  register: hash_admin
+  changed_when: false
+  no_log: true
+- name: Fijar la contrasena de cn=admin (por ldapi, como root)
+  ansible.builtin.shell: |
+    ldapmodify -Q -Y EXTERNAL -H ldapi:/// <<FIN
+    dn: olcDatabase={1}mdb,cn=config
+    changetype: modify
+    replace: olcRootPW
+    olcRootPW: {{ hash_admin.stdout }}
+    FIN
+  changed_when: false
+  no_log: true
 - name: Contrasena cifrada de los usuarios
   ansible.builtin.command: slappasswd -s "{{ usuarios_password }}"
   register: hash_usuarios
