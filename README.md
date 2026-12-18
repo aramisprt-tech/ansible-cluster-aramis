@@ -18,8 +18,8 @@ En compute-0-0, como root (con SSH sin contraseña a los nodos):
 
 ```bash
 apt install -y ansible
-ansible-galaxy role install aramisprt_tech.cluster_aramis
-cd ~/.ansible/roles/aramisprt_tech.cluster_aramis/tests
+ansible-galaxy role install aramisprt-tech.cluster_aramis
+cd ~/.ansible/roles/aramisprt-tech.cluster_aramis/tests
 ansible-playbook -i inventory cluster.yml
 ```
 

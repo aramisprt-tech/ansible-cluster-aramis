@@ -1,7 +1,6 @@
 ---
 galaxy_info:
   role_name: cluster_aramis
-  namespace: aramisprt_tech
   author: aramis
   description: Despliega un cluster con servidor LDAP, NFS y autofs, Slurm y Environment Modules (compute-0-0 servidor, compute-0-1..3 clientes)
   license: MIT
