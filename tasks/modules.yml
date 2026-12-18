@@ -1,0 +1,23 @@
+---
+- name: Instalar Environment Modules
+  ansible.builtin.apt: { name: environment-modules, state: present }
+- name: Directorio del programa
+  ansible.builtin.file: { path: "{{ apps_dir }}/test/bin", state: directory, mode: "0755" }
+  when: inventory_hostname in groups['servidor']
+- name: Programa de prueba test.x (en compute-0-0; los nodos lo ven por NFS)
+  ansible.builtin.copy:
+    src: test.x
+    dest: "{{ apps_dir }}/test/bin/"
+    mode: "0755"
+  when: inventory_hostname in groups['servidor']
+- name: Modulo test
+  ansible.builtin.copy:
+    dest: /usr/share/modules/modulefiles/test
+    content: |
+      #%Module
+      ## test modulefile
+      proc ModulesHelp { } {
+          puts stderr "\ttest: programa de prueba del cluster"
+      }
+      module-whatis "Entorno para test"
+      prepend-path PATH {{ apps_dir }}/test/bin

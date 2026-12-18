@@ -1,0 +1,32 @@
+---
+- name: Instalar el servidor NFS
+  ansible.builtin.apt: { name: nfs-kernel-server, state: present }
+- name: Home de cada usuario LDAP con su clave SSH (para entrar en los nodos sin contrasena)
+  ansible.builtin.shell: |
+    set -e
+    h=/home/{{ item[0] }}; uid={{ usuarios_uid_inicial + idx }}
+    gid={{ (grupos | selectattr('nombre', 'equalto', item[1]) | first).gid }}
+    [ -f $h/.ssh/authorized_keys ] && exit 0
+    mkdir -p $h/.ssh; cp -rn /etc/skel/. $h/
+    ssh-keygen -q -t ed25519 -N "" -C "{{ item[0] }}@cluster" -f $h/.ssh/id_ed25519
+    cp $h/.ssh/id_ed25519.pub $h/.ssh/authorized_keys
+    chown -R $uid:$gid $h; chmod 700 $h $h/.ssh; chmod 600 $h/.ssh/authorized_keys
+    echo creado
+  loop: "{{ usuarios }}"
+  loop_control: { label: "{{ item[0] }}", index_var: idx }
+  register: homes
+  changed_when: "'creado' in homes.stdout"
+- name: Directorio de programas compartidos
+  ansible.builtin.file: { path: "{{ apps_dir }}", state: directory, mode: "0755" }
+- name: /etc/exports (home y programas, solo la red interna)
+  ansible.builtin.copy:
+    dest: /etc/exports
+    content: |
+      # Generado por Ansible (rol cluster_aramis)
+      /home        {{ red_interna }}(rw,sync,no_root_squash,no_subtree_check)
+      {{ apps_dir }} {{ red_interna }}(rw,sync,no_root_squash,no_subtree_check)
+  notify: exportar nfs
+- name: Arrancar el servidor NFS
+  ansible.builtin.systemd: { name: nfs-server, state: started, enabled: true }
+- name: Exportar ya
+  ansible.builtin.meta: flush_handlers

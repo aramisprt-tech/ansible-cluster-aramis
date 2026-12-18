@@ -1,0 +1,39 @@
+---
+- name: Respuestas de debconf para slapd (dominio y contrasena)
+  ansible.builtin.debconf:
+    name: slapd
+    question: "{{ item.q }}"
+    value: "{{ item.v }}"
+    vtype: "{{ item.t }}"
+  loop:
+    - { q: slapd/domain, v: "{{ ldap_dominio }}", t: string }
+    - { q: shared/organization, v: "{{ tunombre }}", t: string }
+    - { q: slapd/password1, v: "{{ ldap_admin_password }}", t: password }
+    - { q: slapd/password2, v: "{{ ldap_admin_password }}", t: password }
+    - { q: slapd/no_configuration, v: "false", t: boolean }
+    - { q: slapd/purge_database, v: "false", t: boolean }
+    - { q: slapd/move_old_database, v: "true", t: boolean }
+  no_log: true
+- name: Instalar slapd y ldap-utils
+  ansible.builtin.apt: { name: [slapd, ldap-utils], state: present }
+- name: Comprobar si el dominio tiene la base correcta
+  ansible.builtin.command: ldapsearch -xLLL -H ldapi:/// -Y EXTERNAL -b "{{ ldap_base }}" -s base dn
+  register: base_ldap
+  changed_when: false
+  failed_when: false
+- name: Reconfigurar slapd con el dominio si no lo tiene
+  ansible.builtin.command: dpkg-reconfigure -f noninteractive slapd
+  when: base_ldap.rc != 0
+- name: Contrasena cifrada de los usuarios
+  ansible.builtin.command: slappasswd -s "{{ usuarios_password }}"
+  register: hash_usuarios
+  changed_when: false
+  no_log: true
+- name: LDIF con unidades organizativas, grupos y usuarios
+  ansible.builtin.template: { src: directorio.ldif.j2, dest: /root/directorio_ansible.ldif, mode: "0600" }
+- name: Cargar el directorio (lo que ya existe se salta)
+  ansible.builtin.command: ldapadd -c -x -D "cn=admin,{{ ldap_base }}" -w "{{ ldap_admin_password }}" -f /root/directorio_ansible.ldif
+  register: carga
+  changed_when: "'adding new entry' in carga.stdout"
+  failed_when: carga.rc not in [0, 68]
+  no_log: true

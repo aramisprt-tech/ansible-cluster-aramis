@@ -1,0 +1,11 @@
+[servidor]
+compute-0-0 ansible_connection=local
+
+[clientes]
+compute-0-1
+compute-0-2
+compute-0-3
+
+[all:vars]
+ansible_user=root
+ansible_python_interpreter=/usr/bin/python3

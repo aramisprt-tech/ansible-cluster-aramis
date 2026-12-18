@@ -1,0 +1,20 @@
+---
+# compute-0-0 (grupo servidor): servidor LDAP, NFS y slurmctld, y cliente LDAP
+# compute-0-1..3 (grupo clientes): clientes LDAP, autofs y slurmd
+- name: Base comun
+  ansible.builtin.import_tasks: comun.yml
+- name: Servidor LDAP
+  ansible.builtin.import_tasks: ldap_servidor.yml
+  when: inventory_hostname in groups['servidor']
+- name: Clientes LDAP (todos, tambien compute-0-0)
+  ansible.builtin.import_tasks: ldap_cliente.yml
+- name: Usuarios, home y servidor NFS
+  ansible.builtin.import_tasks: nfs_servidor.yml
+  when: inventory_hostname in groups['servidor']
+- name: autofs en los nodos
+  ansible.builtin.import_tasks: autofs.yml
+  when: inventory_hostname in groups['clientes']
+- name: Munge y Slurm
+  ansible.builtin.import_tasks: slurm.yml
+- name: Environment Modules
+  ansible.builtin.import_tasks: modules.yml

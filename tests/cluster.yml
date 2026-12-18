@@ -1,0 +1,8 @@
+---
+# Despliegue completo: cd ~/.ansible/roles/aramisprt_tech.cluster_aramis/tests
+#                      ansible-playbook -i inventory cluster.yml
+- name: Cluster LDAP, NFS, autofs, Slurm y Environment Modules
+  hosts: all
+  become: true
+  roles:
+    - role: "{{ playbook_dir | dirname }}"

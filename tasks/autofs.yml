@@ -1,0 +1,26 @@
+---
+- name: Instalar autofs y el cliente NFS
+  ansible.builtin.apt: { name: [autofs, nfs-common], state: present }
+- name: /etc/auto.master
+  ansible.builtin.copy:
+    dest: /etc/auto.master
+    content: |
+      # Generado por Ansible (rol cluster_aramis)
+      +dir:/etc/auto.master.d
+      /home   /etc/auto.home
+      /export /etc/auto.share --timeout=1200
+  notify: reiniciar autofs
+- name: /etc/auto.home (cada home se monta al entrar en el)
+  ansible.builtin.copy:
+    dest: /etc/auto.home
+    content: "*    {{ ldap_servidor }}:/home/&\n"
+  notify: reiniciar autofs
+- name: /etc/auto.share (programas de los modulos)
+  ansible.builtin.copy:
+    dest: /etc/auto.share
+    content: "apps {{ ldap_servidor }}:/export/&\n"
+  notify: reiniciar autofs
+- name: Arrancar autofs
+  ansible.builtin.systemd: { name: autofs, state: started, enabled: true }
+- name: Aplicar ya autofs
+  ansible.builtin.meta: flush_handlers

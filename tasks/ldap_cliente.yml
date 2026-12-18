@@ -1,0 +1,46 @@
+---
+- name: Respuestas de debconf para nslcd
+  ansible.builtin.debconf:
+    name: "{{ item.p }}"
+    question: "{{ item.q }}"
+    value: "{{ item.v }}"
+    vtype: "{{ item.t }}"
+  loop:
+    - { p: nslcd, q: nslcd/ldap-uris, v: "ldap://{{ ldap_servidor }}/", t: string }
+    - { p: nslcd, q: nslcd/ldap-base, v: "{{ ldap_base }}", t: string }
+    - { p: libnss-ldapd, q: libnss-ldapd/nsswitch, v: "passwd, group, shadow", t: multiselect }
+- name: Instalar el cliente LDAP
+  ansible.builtin.apt: { name: [libnss-ldapd, libpam-ldapd, ldap-utils, nscd], state: present }
+- name: /etc/nslcd.conf
+  ansible.builtin.template: { src: nslcd.conf.j2, dest: /etc/nslcd.conf, owner: root, group: nslcd, mode: "0640" }
+  notify: [reiniciar nslcd, reiniciar nscd]
+- name: /etc/ldap/ldap.conf
+  ansible.builtin.copy:
+    dest: /etc/ldap/ldap.conf
+    content: |
+      BASE    {{ ldap_base }}
+      URI     ldap://{{ ldap_servidor }}/
+- name: nsswitch busca tambien en LDAP
+  ansible.builtin.lineinfile:
+    path: /etc/nsswitch.conf
+    regexp: "^{{ item }}:"
+    line: "{{ item }}:{{ ' ' * (15 - item | length) }}files systemd ldap"
+  loop: [passwd, group, shadow]
+  notify: [reiniciar nscd]
+- name: AppArmor deja a unix_chkpwd consultar nslcd (login de usuarios LDAP)
+  ansible.builtin.copy:
+    dest: /etc/apparmor.d/local/unix-chkpwd
+    content: |
+      # Usuarios LDAP: unix_chkpwd consulta el shadow a traves de nslcd
+      /run/nslcd/socket rw,
+      /att/unix-chkpwd/run/nslcd/socket rw,
+  register: aa
+- name: Recargar el perfil de AppArmor
+  ansible.builtin.command: apparmor_parser -r /etc/apparmor.d/unix-chkpwd
+  when: aa.changed
+  failed_when: false
+- name: Arrancar nslcd y nscd
+  ansible.builtin.systemd: { name: "{{ item }}", state: started, enabled: true }
+  loop: [nslcd, nscd]
+- name: Aplicar ya los cambios pendientes
+  ansible.builtin.meta: flush_handlers

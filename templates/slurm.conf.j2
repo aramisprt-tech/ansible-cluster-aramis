@@ -1,0 +1,19 @@
+# Generado por Ansible (rol cluster_aramis)
+ControlMachine={{ ldap_servidor }}
+ClusterName={{ slurm_cluster }}
+SlurmUser=slurm
+SlurmdUser=root
+SlurmctldLogFile=/var/log/slurm/slurmctld.log
+SlurmdLogFile=/var/log/slurm/slurmd.log
+SlurmdSpoolDir=/var/spool/slurmd
+StateSaveLocation=/var/spool/slurmctld
+SlurmdPort=6818
+SlurmctldPort=6817
+AuthType=auth/munge
+AccountingStorageType=none
+SchedulerType=sched/backfill
+ReturnToService=2
+NodeName={{ slurm_nodos }} CPUs=1 State=UNKNOWN RealMemory=400
+{% for c in slurm_colas %}
+PartitionName={{ c.nombre }} Nodes={{ c.nodos }} Default={{ c.defecto }} MaxTime=INFINITE State=UP
+{% endfor %}

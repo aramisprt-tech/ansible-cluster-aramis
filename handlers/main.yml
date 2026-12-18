@@ -1,0 +1,17 @@
+---
+- name: reiniciar nslcd
+  ansible.builtin.systemd: { name: nslcd, state: restarted }
+- name: reiniciar nscd
+  ansible.builtin.systemd: { name: nscd, state: restarted }
+- name: exportar nfs
+  ansible.builtin.command: exportfs -ra
+- name: reiniciar autofs
+  ansible.builtin.systemd: { name: autofs, state: restarted }
+- name: reiniciar munge
+  ansible.builtin.systemd: { name: munge, state: restarted }
+- name: reiniciar slurmctld
+  ansible.builtin.systemd: { name: slurmctld, state: restarted }
+  when: inventory_hostname in groups['servidor']
+- name: reiniciar slurmd
+  ansible.builtin.systemd: { name: slurmd, state: restarted }
+  when: inventory_hostname in groups['clientes']

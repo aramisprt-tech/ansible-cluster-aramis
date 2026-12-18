@@ -1,0 +1,57 @@
+---
+# Dominio LDAP: dc=ldap,dc=aramis,dc=local
+tunombre: aramis
+ldap_dominio: "ldap.{{ tunombre }}.local"
+ldap_base: "dc=ldap,dc={{ tunombre }},dc=local"
+ldap_admin_password: alumno
+ldap_servidor: compute-0-0
+red_interna: 172.16.0.0/16
+usuarios_password: alumno
+
+# Grupos y usuarios (usuario, grupo, cuota MB)
+grupos:
+  - { nombre: B, gid: 10000 }
+  - { nombre: C, gid: 10001 }
+  - { nombre: A, gid: 10002 }
+usuarios_uid_inicial: 10000
+usuarios:
+  - [aramis_01, B, 8]
+  - [aramis_03, B, 7]
+  - [aramis_05, C, 3]
+  - [aramis_07, B, 1]
+  - [aramis_09, A, 5]
+  - [aramis_11, C, 1]
+  - [aramis_14, A, 5]
+  - [aramis_20, B, 5]
+  - [aramis_21, C, 4]
+  - [aramis_24, A, 9]
+  - [aramis_31, B, 4]
+  - [aramis_32, A, 3]
+  - [aramis_36, A, 5]
+  - [aramis_40, A, 6]
+  - [aramis_42, B, 9]
+  - [aramis_46, B, 5]
+  - [aramis_50, A, 1]
+  - [aramis_52, B, 9]
+  - [aramis_53, C, 6]
+  - [aramis_57, C, 5]
+  - [aramis_59, B, 4]
+  - [aramis_62, B, 9]
+  - [aramis_68, C, 7]
+  - [aramis_73, B, 9]
+  - [aramis_76, C, 3]
+  - [aramis_82, B, 10]
+  - [aramis_88, B, 2]
+  - [aramis_89, B, 5]
+  - [aramis_91, A, 4]
+  - [aramis_97, A, 6]
+
+# Slurm: colas con los apellidos
+slurm_cluster: Cluster_aramis
+slurm_nodos: compute-0-[1-3]
+slurm_colas:
+  - { nombre: panart, nodos: compute-0-1, defecto: "NO" }
+  - { nombre: benitez, nodos: "compute-0-[2-3]", defecto: "YES" }
+
+# Environment Modules: programa de prueba compartido por NFS
+apps_dir: /export/apps
